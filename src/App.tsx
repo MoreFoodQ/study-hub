@@ -25,7 +25,7 @@ import {
 } from './data/hubData';
 
 const STORAGE_KEY = 'qq.studyhub.v1';
-const CLEANUP_VERSION = 2;
+const CLEANUP_VERSION = 3;
 
 type StudioView = 'sites' | 'papers' | 'daily';
 
@@ -55,21 +55,21 @@ function dayIndex(d = new Date()): number {
 }
 
 /** 向下相容舊版 localStorage，自動補上欄位並清除已下線／失聯預設項目 */
-function normalizeSites(rawSites: unknown, runDeadCleanup: boolean): StudySite[] {
+function normalizeSites(rawSites: unknown, storedVersion: number): StudySite[] {
   if (!Array.isArray(rawSites) || !rawSites.length) return DEFAULT_SITES;
   const defaultById = new Map(DEFAULT_SITES.map((s) => [s.id, s]));
 
-  return rawSites
+  const sites = rawSites
     .filter((s): s is Partial<StudySite> => Boolean(s && typeof s === 'object'))
     .filter((s) => {
-      if (!runDeadCleanup) return true;
+      if (storedVersion >= 2) return true;
       const id = typeof s.id === 'string' ? s.id : '';
       const url = typeof s.url === 'string' ? s.url : '';
       if (DEPRECATED_DEFAULT_SITE_IDS.has(id)) return false;
       if (url.includes('lobe-chat-rho-seven-22.vercel.app') || url.includes('127.0.0.1:5180')) return false;
       return true;
     })
-    .map((s, idx) => {
+    .map<StudySite>((s, idx) => {
       const id = typeof s.id === 'string' && s.id ? s.id : `site-${idx}`;
       const matchedDefault = defaultById.get(id);
       const inferredOwnership: SiteOwnership =
@@ -98,6 +98,11 @@ function normalizeSites(rawSites: unknown, runDeadCleanup: boolean): StudySite[]
         quickLinks,
       };
     });
+  if (storedVersion < 3 && !sites.some((site) => site.id === 'kaggle-chronicle')) {
+    const chronicle = defaultById.get('kaggle-chronicle');
+    if (chronicle) sites.unshift(chronicle);
+  }
+  return sites;
 }
 
 function loadState(): HubState {
@@ -109,8 +114,7 @@ function loadState(): HubState {
         parsed.artMode === 'flow' || parsed.artMode === 'still' || parsed.artMode === 'constellation'
           ? parsed.artMode
           : 'constellation';
-      const needsCleanup = (parsed.cleanupVersion ?? 1) < CLEANUP_VERSION;
-      const normalizedSites = normalizeSites(parsed.sites, needsCleanup);
+      const normalizedSites = normalizeSites(parsed.sites, parsed.cleanupVersion ?? 1);
       return {
         cleanupVersion: CLEANUP_VERSION,
         theme: parsed.theme === 'light' ? 'light' : 'dark',
@@ -333,7 +337,7 @@ export function App() {
           ...h,
           cleanupVersion: CLEANUP_VERSION,
           theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : h.theme,
-          sites: normalizeSites(parsed.sites, (parsed.cleanupVersion ?? 1) < CLEANUP_VERSION),
+          sites: normalizeSites(parsed.sites, parsed.cleanupVersion ?? 1),
           checkins: parsed.checkins && typeof parsed.checkins === 'object' ? parsed.checkins : h.checkins,
           tasks: Array.isArray(parsed.tasks) && parsed.tasks.length === 3 ? parsed.tasks : h.tasks,
           focusCount: typeof parsed.focusCount === 'number' ? parsed.focusCount : h.focusCount,

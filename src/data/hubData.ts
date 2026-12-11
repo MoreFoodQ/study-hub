@@ -53,7 +53,6 @@ export const DOMAINS: { id: DomainId | 'all'; label: string; short: string; acce
 
 // 預設自建站點 ID 清單（供舊版 localStorage 資料升級時自動補齊 ownership 欄位）
 export const MY_DEFAULT_SITE_IDS = new Set([
-  'kaggle-chronicle',
   'quill-quest',
   'biostat-study',
   'recall-lab',
@@ -71,18 +70,6 @@ export const DEPRECATED_DEFAULT_SITE_IDS = new Set([
 ]);
 
 export const DEFAULT_SITES: StudySite[] = [
-  {
-    id: 'kaggle-chronicle',
-    title: 'Kaggle 競賽編年史',
-    subtitle: 'ICU 跨院死亡預測的實驗紀錄與作業指南',
-    url: 'https://morefoodq.github.io/study-hub/kaggle/',
-    domain: 'ml',
-    ownership: 'mine',
-    env: 'online',
-    tags: ['Kaggle', 'AUROC', '跨院驗證'],
-    note: '用互動圖看懂分數的變化，再按章節準備實驗紀錄與競賽報告。',
-    pinned: true,
-  },
   // ── 自建核心網站與工具（優先主舞台，僅保留實際存活且常用的核心入口） ──
   {
     id: 'quill-quest',

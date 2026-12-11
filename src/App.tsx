@@ -62,6 +62,7 @@ function normalizeSites(rawSites: unknown, storedVersion: number): StudySite[] {
   const sites = rawSites
     .filter((s): s is Partial<StudySite> => Boolean(s && typeof s === 'object'))
     .filter((s) => {
+      if (s.id === 'kaggle-chronicle') return false;
       if (storedVersion >= 2) return true;
       const id = typeof s.id === 'string' ? s.id : '';
       const url = typeof s.url === 'string' ? s.url : '';
@@ -98,10 +99,6 @@ function normalizeSites(rawSites: unknown, storedVersion: number): StudySite[] {
         quickLinks,
       };
     });
-  if (storedVersion < 3 && !sites.some((site) => site.id === 'kaggle-chronicle')) {
-    const chronicle = defaultById.get('kaggle-chronicle');
-    if (chronicle) sites.unshift(chronicle);
-  }
   return sites;
 }
 
